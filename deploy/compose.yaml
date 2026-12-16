@@ -1,0 +1,29 @@
+# Narackrock web on the Docker host (Proxmox CT 102), copied to /opt/narackrock/web/compose.yaml by Jenkins.
+# deploy/deploy.sh sets IMAGE_TAG.
+name: narackrock-web
+
+services:
+  web:
+    image: narackrock-web:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports:
+      - "10.42.1.2:8080:8080"
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - narackrock
+    # nginx.conf serves /healthz; the alpine image has BusyBox wget but no curl.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+networks:
+  narackrock:
+    name: narackrock
+    external: true
