@@ -6,11 +6,12 @@ COPY scripts/install-ci.mjs ./scripts/install-ci.mjs
 RUN npm run install:ci
 
 COPY . .
+RUN npm run lint && npm test
+
 ARG VITE_API_BASE_URL=https://api.narackrock.com
 ARG VITE_GOOGLE_CLIENT_ID
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
     VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
-RUN npm run lint && npm test
 RUN test -n "$VITE_API_BASE_URL" && test -n "$VITE_GOOGLE_CLIENT_ID" && npm run build
 
 FROM nginx:1.28-alpine AS runtime
