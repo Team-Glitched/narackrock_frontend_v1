@@ -5,6 +5,10 @@
 !.npmrc
 !scripts/
 !scripts/install-ci.mjs
+!scripts/run-tests.mjs
+!eslint.config.mjs
+!native/
+!native/**
 !src/
 !src/**
 !public/
