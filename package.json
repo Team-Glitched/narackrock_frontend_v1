@@ -8,7 +8,8 @@
   "scripts": {
     "install:ci": "node scripts/install-ci.mjs",
     "dev": "vite --host 127.0.0.1 --port 5173",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && npm run build:web",
+    "build:web": "vite build",
     "start": "vite preview --host 127.0.0.1 --port 5173",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

@@ -1,21 +1,18 @@
-// Jenkins (parafara) multibranch pipeline; Terraform only discovers main. The image is built on the Narackrock
-// Docker host itself (Proxmox CT 102, DOCKER_HOST over SSH) and stays in its local image store as
-// narackrock-web:<commit>, so no registry is used. deploy/deploy.sh then moves the Compose project
-// narackrock-web (deploy/compose.yaml) to that tag after its health check passes, or rolls back.
+// Jenkins builds the image on its Docker agent and streams it to CT 102 over SSH.
+// deploy/deploy.sh updates the Compose project after its health check passes, or rolls back.
 // Credentials: agent-ssh (SSH key for root on CT 102).
 pipeline {
   agent { label 'docker' }
 
   options {
     disableConcurrentBuilds()
-    timeout(time: 30, unit: 'MINUTES')
+    timeout(time: 90, unit: 'MINUTES')
     buildDiscarder(logRotator(numToKeepStr: '20'))
   }
 
   environment {
     DEPLOY_HOST = '10.42.1.2'
     SERVICE = 'web'
-    // Public build-time values (formerly GitHub repository variables), baked into the bundle.
     VITE_API_BASE_URL = 'https://api.narackrock.com'
     VITE_GOOGLE_CLIENT_ID = '102734213714-c72qrc13u1gql1miloljae9qd890vrfb.apps.googleusercontent.com'
   }
@@ -42,9 +39,11 @@ pipeline {
             SSH_ASKPASS="$askpass" SSH_ASKPASS_REQUIRE=force DISPLAY=none ssh-add "$SSH_KEY" < /dev/null
             remote() { ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "root@$DEPLOY_HOST" "$@"; }
 
-            DOCKER_HOST="ssh://root@$DEPLOY_HOST" docker build --pull --tag "$IMAGE" \\
-              --build-arg VITE_API_BASE_URL="$VITE_API_BASE_URL" \\
-              --build-arg VITE_GOOGLE_CLIENT_ID="$VITE_GOOGLE_CLIENT_ID" .
+            docker build --pull --tag "$IMAGE" \\
+              --build-arg VITE_API_BASE_URL \\
+              --build-arg VITE_GOOGLE_CLIENT_ID .
+            docker save "$IMAGE" | gzip -1 | remote 'gzip -d | docker load'
+            docker image rm "$IMAGE" > /dev/null
 
             dir="/opt/narackrock/$SERVICE"
             remote "install -d -m 0700 '$dir'"

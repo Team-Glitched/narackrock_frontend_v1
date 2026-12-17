@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs on the Narackrock Docker host (Proxmox CT 102) as root; Jenkins pipes it over SSH:
 #   ssh root@10.42.1.2 sh -s -- <service> <image tag> < deploy/deploy.sh
-# The image narackrock-<service>:<tag> must already be built on this host, and
+# The image narackrock-<service>:<tag> must already be loaded on this host, and
 # /opt/narackrock/<service>/compose.yaml written. Moves the Compose project narackrock-<service> to the tag
 # and waits for its health check; when that fails, the previous tag is started again and the script fails.
 # The api, web and hti projects share the external Docker network "narackrock".
