@@ -1,13 +1,8 @@
-# Narackrock web on the Docker host (Proxmox CT 102), copied to /opt/narackrock/web/compose.yaml by Jenkins.
-# deploy/deploy.sh sets IMAGE_TAG.
-name: narackrock-web
-
 services:
   web:
     image: narackrock-web:${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: narackrock-web-${WEB_SLOT:?set WEB_SLOT}
     restart: unless-stopped
-    ports:
-      - "10.42.1.2:8080:8080"
     user: "10001:10001"
     read_only: true
     tmpfs:

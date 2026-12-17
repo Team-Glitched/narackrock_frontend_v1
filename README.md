@@ -90,11 +90,11 @@ docker run --rm --name narackrock-frontend \
 
 `GET /healthz`는 `200`을 반환합니다. `/communities/7`, `/studio/42` 같은 SPA 직접 접근은 `index.html`로 전달하지만, 없는 `/assets/`, `/audio/`, `/fonts/`, `/figma/` 리소스와 정적 파일은 HTML 대신 `404`를 반환합니다. Vite의 해시가 붙은 `/assets/` 파일만 1년 `immutable` 캐시를 사용하고, `index.html`과 해시 없는 리소스는 재검증하도록 `Cache-Control: no-cache`를 사용합니다.
 
-운영 GitOps 매니페스트는 `~/Desktop/projects/home-server/narackrock-deploy/kubernetes/`에 있습니다. `.github/workflows/deploy.yml`은 `dev`/`main` 대상 PR에서 검사와 게시하지 않는 테스트 빌드를 수행하고, `main` push에서만 `ghcr.io/team-glitched/narackrock_frontend_v1`에 이미지를 게시한 뒤 배포 저장소의 `deployment.yaml`에서 `web` 컨테이너 이미지를 digest로 갱신합니다. 이 Deployment는 백엔드 `api` 컨테이너와 공유합니다. 기존 `dev` → `main` PR 정책은 유지합니다.
+### Jenkins 블루·그린 배포
 
-GitHub Actions 저장소 변수 `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID`와 배포 저장소 전용 쓰기 키인 secret `NARACKROCK_DEPLOY_KEY`를 사용합니다. GHCR 패키지는 Public으로 설정해야 클러스터가 인증 없이 받을 수 있습니다. 배포 저장소의 프론트 매니페스트가 먼저 원격에 있어야 이미지 갱신 단계가 성공합니다.
+Jenkins는 `main`에서 이미지를 빌드하고 CT 102로 전송합니다. 배포 스크립트는 트래픽을 받지 않는 슬롯에서 새 버전의 `/healthz`를 확인한 뒤 Nginx를 다시 로드합니다. 이전 슬롯은 남겨두고 새 버전에 없는 해시 자산 요청도 이전 슬롯으로 전달합니다.
 
-배포 ingress는 기존 콘텐츠의 상대 `/files/...` URL을 백엔드로 전달하고 나머지 경로는 프론트로 전달합니다. 프론트 컨테이너만 직접 실행하면 이 파일 라우팅이 없고, 로컬 `http://127.0.0.1:15173` 출처가 운영 API CORS에 허용되지 않을 수 있습니다. 운영 연동 검증은 ingress와 실제 운영 출처를 함께 사용해야 하며, 검증을 위해 운영 CORS를 임의로 넓히지 않습니다.
+최초 전환에서는 Jenkins 배포가 성공한 뒤 `10.42.1.2:18080/healthz`를 확인합니다. 그다음 인프라 저장소의 `cloudflare/tunnel.tf`에서 `narackrock.com`의 원본 포트만 `8080`에서 `18080`으로 바꿉니다. 공개 사이트를 확인할 때까지 기존 `8080` 컨테이너를 유지하면 터널의 원본 포트를 되돌릴 수 있습니다. 이후 릴리스를 되돌릴 때는 Jenkins와 같은 방식으로 `deploy/deploy.sh`를 SSH로 CT 102에 전달하고 이전 이미지 태그를 인자로 지정합니다.
 
 ## React Native 앱 빌드
 
